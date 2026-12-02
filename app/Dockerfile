@@ -3,7 +3,7 @@ FROM python:3.12-slim
 WORKDIR /srv
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
-COPY main.py logstore.py ./
+COPY main.py logstore.py watch.py ./
 
 ENV DATA_DIR=/data
 EXPOSE 8000

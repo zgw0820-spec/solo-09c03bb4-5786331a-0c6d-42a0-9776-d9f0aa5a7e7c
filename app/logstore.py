@@ -184,6 +184,30 @@ class LogStore:
                 "next_after": next_after, # 翻下一页时填入的 after
             }
 
+    # ---------- 观察轮次支持 ----------
+
+    def last_committed_seq(self):
+        """最后一个已提交日志的序号（无日志时为 0）。"""
+        with self._lock:
+            return self.next_seq - 1
+
+    def find_first_fault(self, device, start, end):
+        """在 [start, end] 序号区间内找该设备首条故障，返回记录或 None。
+
+        区间内已被覆盖（早于当前窗口）的序号直接跳过；损坏槽位不参与命中，
+        避免把不可读记录误当结论。
+        """
+        with self._lock:
+            hi = self.next_seq - 1
+            lo = max(1, hi - WINDOW + 1)
+            begin = max(start, lo)
+            finish = min(end, hi)
+            for seq in range(begin, finish + 1):
+                rec = self._read_slot(seq)
+                if not rec.get("corrupt") and rec.get("device") == device:
+                    return rec
+            return None
+
     # ---------- 统计 ----------
 
     def stats(self):
